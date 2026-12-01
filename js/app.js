@@ -492,6 +492,103 @@ const App = {
         }
     },
 
+    // ---------- Admin project and team controls ----------
+    createProject() {
+        if (!Storage.isAdmin()) return Utils.showToast('Only admins can manage projects', 'error');
+        const name = prompt('Project name:');
+        if (!name || !name.trim()) return;
+        const description = prompt('Project description:', '') || '';
+        const dueDate = prompt('Project due date (YYYY-MM-DD):', new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)) || '';
+        const team = Storage.getTeam();
+        const project = {
+            id: Utils.generateId('proj'), name: name.trim(), description,
+            status: 'planning', progress: 0, startDate: new Date().toISOString().slice(0, 10),
+            dueDate, color: '#4f46e5', members: team.filter(m => m.access !== 'admin').map(m => m.id)
+        };
+        Storage.saveProjects([...Storage.getProjects(), project]);
+        Utils.showToast('Project created successfully');
+        this.navigate('projects');
+    },
+
+    editProject(id) {
+        if (!Storage.isAdmin()) return Utils.showToast('Only admins can manage projects', 'error');
+        const projects = Storage.getProjects();
+        const project = projects.find(p => p.id === id);
+        if (!project) return;
+        const name = prompt('Project name:', project.name);
+        if (name === null || !name.trim()) return;
+        const description = prompt('Project description:', project.description || '');
+        if (description === null) return;
+        const dueDate = prompt('Due date (YYYY-MM-DD):', project.dueDate || '');
+        if (dueDate === null) return;
+        const status = prompt('Status (planning, active, completed):', project.status || 'active');
+        if (status === null) return;
+        const validStatus = ['planning', 'active', 'completed'].includes(status.trim().toLowerCase()) ? status.trim().toLowerCase() : project.status;
+        const team = Storage.getTeam().filter(member => member.access !== 'admin');
+        const memberList = team.map(member => `${member.email} (${member.name})`).join(', ');
+        const currentMembers = team.filter(member => (project.members || []).includes(member.id)).map(member => member.email).join(', ');
+        const selectedEmails = prompt(`Project member emails, comma-separated. Available: ${memberList}`, currentMembers);
+        if (selectedEmails === null) return;
+        const wanted = new Set(selectedEmails.split(',').map(email => email.trim().toLowerCase()).filter(Boolean));
+        const members = team.filter(member => wanted.has(String(member.email || '').toLowerCase())).map(member => member.id);
+        Storage.saveProjects(projects.map(p => p.id === id ? { ...p, name: name.trim(), description, dueDate, status: validStatus, members } : p));
+        Utils.showToast('Project updated');
+        this.navigate('projects');
+    },
+
+    deleteProject(id) {
+        if (!Storage.isAdmin()) return Utils.showToast('Only admins can manage projects', 'error');
+        const project = Storage.getProject(id);
+        if (!project || !confirm(`Delete project "${project.name}" and all tasks in it?`)) return;
+        Storage.saveProjects(Storage.getProjects().filter(p => p.id !== id));
+        Storage.saveTasks(Storage.getTasks().filter(t => t.projectId !== id));
+        Utils.showToast('Project and its tasks deleted');
+        this.navigate('projects');
+    },
+
+    addTeamMember() {
+        if (!Storage.isAdmin()) return Utils.showToast('Only admins can manage the team', 'error');
+        const name = prompt('Team member full name:');
+        if (!name || name.trim().length < 2) return;
+        const email = (prompt('Team member email:') || '').trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Utils.showToast('Enter a valid email address', 'error');
+        const team = Storage.getTeam();
+        if (team.some(m => String(m.email || '').toLowerCase() === email)) return Utils.showToast('That email is already registered', 'error');
+        const password = prompt('Temporary password (minimum 6 characters):');
+        if (!password || password.length < 6) return Utils.showToast('Password must contain at least 6 characters', 'error');
+        const initials = name.trim().split(/\s+/).map(part => part[0]).join('').toUpperCase().slice(0, 2);
+        team.push({ id: Utils.generateId('user'), name: name.trim(), email, password, role: 'Team Member', avatar: initials || 'TM', tasksCompleted: 0, tasksActive: 0, access: 'user' });
+        Storage.saveTeam(team);
+        Utils.showToast('Team member added');
+        this.navigate('team');
+    },
+
+    toggleTeamRole(id) {
+        if (!Storage.isAdmin()) return Utils.showToast('Only admins can manage team roles', 'error');
+        const team = Storage.getTeam();
+        const member = team.find(m => m.id === id);
+        if (!member) return;
+        if (member.id === Storage.getCurrentUser().id) return Utils.showToast('You cannot change your own admin role', 'error');
+        const nextRole = member.access === 'admin' ? 'user' : 'admin';
+        if (!confirm(`Change ${member.name}'s access to ${nextRole.toUpperCase()}?`)) return;
+        Storage.saveTeam(team.map(m => m.id === id ? { ...m, access: nextRole } : m));
+        Utils.showToast('Team access updated');
+        this.navigate('team');
+    },
+
+    removeTeamMember(id) {
+        if (!Storage.isAdmin()) return Utils.showToast('Only admins can manage the team', 'error');
+        const member = Storage.getUser(id);
+        if (!member) return;
+        if (member.id === Storage.getCurrentUser().id) return Utils.showToast('You cannot remove your own account', 'error');
+        if (!confirm(`Remove ${member.name} from the team? Their tasks will become unassigned.`)) return;
+        Storage.saveTeam(Storage.getTeam().filter(m => m.id !== id));
+        Storage.saveTasks(Storage.getTasks().map(t => t.assigneeId === id ? { ...t, assigneeId: '' } : t));
+        Storage.saveProjects(Storage.getProjects().map(p => ({ ...p, members: (p.members || []).filter(memberId => memberId !== id) })));
+        Utils.showToast('Team member removed and their tasks unassigned');
+        this.navigate('team');
+    },
+
     handleSearch(term) {
         this.currentFilters.search = term || '';
         if (this.currentPage !== 'tasks') {

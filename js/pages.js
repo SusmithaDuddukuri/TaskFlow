@@ -284,14 +284,15 @@ const Pages = {
             <div class="page-header">
                 <div>
                     <h1>Projects</h1>
-                    <p>${projects.length} project${projects.length !== 1 ? 's' : ''}</p>
+                    <p>${projects.length} project${projects.length !== 1 ? 's' : ''} · ${Storage.isAdmin() ? 'Admin project controls enabled' : 'Your assigned projects'}</p>
                 </div>
+                ${Storage.isAdmin() ? '<button class="btn primary" onclick="App.createProject()">+ Create Project</button>' : ''}
             </div>
             <div class="projects-grid">
                 ${projects.map(p => {
                     const stats = Utils.getProjectStats(p.id, tasks);
                     return `
-                        <div class="project-card" onclick="App.navigate('tasks')">
+                        <div class="project-card">
                             <div class="project-color" style="background:${p.color}"></div>
                             <h3>${Utils.escapeHtml(p.name)}</h3>
                             <p class="text-muted text-sm">${Utils.escapeHtml(p.description || '').slice(0, 100)}${(p.description || '').length > 100 ? '…' : ''}</p>
@@ -303,6 +304,7 @@ const Pages = {
                                 <span class="tag ${p.status}">${Utils.statusLabel(p.status)}</span>
                                 <span>Due ${Utils.formatDate(p.dueDate)}</span>
                             </div>
+                            ${Storage.isAdmin() ? `<div class="admin-card-actions"><button class="btn secondary sm" onclick="event.stopPropagation();App.editProject('${p.id}')">Edit project</button><button class="btn danger sm" onclick="event.stopPropagation();App.deleteProject('${p.id}')">Delete</button></div>` : ''}
                         </div>
                     `;
                 }).join('') || '<p class="text-muted">No projects available for your account.</p>'}
@@ -439,8 +441,9 @@ const Pages = {
             <div class="page-header">
                 <div>
                     <h1>Team</h1>
-                    <p>${team.length} members</p>
+                    <p>${team.length} members · ${isAdmin ? 'Manage accounts and access' : 'Team directory'}</p>
                 </div>
+                ${isAdmin ? '<button class="btn primary" onclick="App.addTeamMember()">+ Add Team Member</button>' : ''}
             </div>
             <div class="team-grid">
                 ${team.map(m => {
@@ -456,6 +459,7 @@ const Pages = {
                                 <div><strong>${m.tasksCompleted || 0}</strong>Completed</div>
                                 <div><strong>${memberTasks}</strong>Active</div>
                             </div>
+                            ${isAdmin && m.id !== Storage.getCurrentUser().id ? `<div class="admin-card-actions"><button class="btn secondary sm" onclick="App.toggleTeamRole('${m.id}')">Make ${m.access === 'admin' ? 'User' : 'Admin'}</button><button class="btn danger sm" onclick="App.removeTeamMember('${m.id}')">Remove</button></div>` : ''}
                         </div>
                     `;
                 }).join('')}
@@ -550,7 +554,7 @@ const Pages = {
         const daysInMonth = new Date(year, month + 1, 0).getDate();
 
         let cells = '';
-        for (let i = 0; i < firstDay; i++) cells += '<div class="calendar-day empty"></div>';
+        for (let i = 0; i < firstDay; i++) cells += '<div class="calendar-day empty" aria-hidden="true"></div>';
         for (let d = 1; d <= daysInMonth; d++) {
             const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
             const dayTasks = tasks.filter(t => t.dueDate === dateStr);
@@ -564,25 +568,32 @@ const Pages = {
             `;
         }
 
+        const totalCells = firstDay + daysInMonth;
+        const trailingCells = (7 - (totalCells % 7)) % 7;
+        for (let i = 0; i < trailingCells; i++) cells += '<div class="calendar-day empty" aria-hidden="true"></div>';
+
         container.innerHTML = `
-            <div class="page-header">
+            <div class="page-header calendar-page-heading">
                 <div>
                     <h1>Calendar</h1>
                     <p>Task due dates for ${monthName}</p>
                 </div>
+                <span class="calendar-role-note">${Storage.isAdmin() ? 'All team tasks' : 'Your assigned tasks'}</span>
             </div>
-            <div class="card">
+            <section class="card calendar-card" aria-label="Task calendar for ${monthName}">
+                <div class="calendar-weekdays" aria-hidden="true">
+                    <div class="calendar-day-header">Sun</div>
+                    <div class="calendar-day-header">Mon</div>
+                    <div class="calendar-day-header">Tue</div>
+                    <div class="calendar-day-header">Wed</div>
+                    <div class="calendar-day-header">Thu</div>
+                    <div class="calendar-day-header">Fri</div>
+                    <div class="calendar-day-header">Sat</div>
+                </div>
                 <div class="calendar-grid">
-                    <div class="calendar-header">Sun</div>
-                    <div class="calendar-header">Mon</div>
-                    <div class="calendar-header">Tue</div>
-                    <div class="calendar-header">Wed</div>
-                    <div class="calendar-header">Thu</div>
-                    <div class="calendar-header">Fri</div>
-                    <div class="calendar-header">Sat</div>
                     ${cells}
                 </div>
-            </div>
+            </section>
         `;
     },
 

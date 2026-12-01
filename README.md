@@ -21,6 +21,9 @@ A modern, fully functional **Project & Task Management** web application with ro
   - Dropdown panel showing real notifications (title, message, type, time)
   - Targeted to specific users or to admins
   - Unread badge, mark as read, mark all read
+- **Admin project management** – create, edit, assign team members to, and delete projects; deleting a project also removes its tasks
+- **Admin team management** – add team members, promote/demote admin access, and remove members; removed members' tasks are unassigned and project memberships are cleaned up
+- **Admin task control** – view, create, edit, delete, and assign/reassign tasks to any team member from the task form
 - **Projects, Team, Reports, Calendar** – role-aware data
 - **LocalStorage** persistence – changes survive reloads
 - Responsive design with mobile sidebar
@@ -33,7 +36,9 @@ A modern, fully functional **Project & Task Management** web application with ro
 | User  | sarah.chen@company.com    | user123   |
 | User  | priya.sharma@company.com  | user123   |
 
-(Other team members also use password `user123`.)
+The additional seeded demo team members also use password `user123`.
+
+On first launch after this update, TaskFlow adds any missing demo accounts to existing browser storage without deleting accounts that have already registered.
 
 ## How to Run
 
@@ -73,7 +78,7 @@ Then visit http://localhost:8080
 
 ## Open Source Notes
 
-- Frontend-only demo suitable as a starting point for a full-stack product.
+- Frontend-only demo suitable as a starting point for a full-stack product. Admin permissions are enforced in the browser UI only; use a trusted backend with server-side authorization before using real or sensitive data.
 - No external dependencies beyond Google Fonts.
 - All interactive elements (login, navigation, filters, modals, notifications) are wired and functional.
 
