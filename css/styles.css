@@ -1020,3 +1020,81 @@ svg {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* ========== TaskFlow refinement: accessible auth and consistent surfaces ========== */
+:root {
+    --focus-ring: 0 0 0 3px rgba(79, 70, 229, .18);
+}
+button, input, select, textarea { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 3px solid rgba(99, 102, 241, .45);
+    outline-offset: 2px;
+}
+.login-screen {
+    background:
+        radial-gradient(circle at 15% 15%, rgba(99,102,241,.30), transparent 32%),
+        radial-gradient(circle at 85% 85%, rgba(14,165,233,.22), transparent 30%),
+        linear-gradient(135deg, #0b1224 0%, #1e1b4b 58%, #312e81 100%);
+}
+.login-card {
+    max-width: 440px;
+    padding: clamp(26px, 5vw, 42px);
+    border: 1px solid rgba(255,255,255,.55);
+    box-shadow: 0 28px 70px rgba(2,6,23,.35);
+}
+.login-logo .logo-icon {
+    box-shadow: 0 8px 20px rgba(79,70,229,.24);
+}
+.login-card .form-group { margin-bottom: 18px; }
+.login-card .form-group label {
+    display: block;
+    margin-bottom: 7px;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 650;
+}
+.login-card input {
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #0f172a;
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.login-card input:hover { border-color: #94a3b8; }
+.login-card input:focus {
+    outline: none;
+    border-color: #6366f1;
+    background: #fff;
+    box-shadow: var(--focus-ring);
+}
+.login-btn {
+    min-height: 46px;
+    border-radius: 10px;
+    font-weight: 650;
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.login-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px rgba(79,70,229,.22);
+}
+.login-error { border: 1px solid #fecaca; line-height: 1.45; }
+.auth-toggle { flex-wrap: wrap; }
+.demo-accounts {
+    padding: 18px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+.demo-accounts p { margin: 0; }
+.demo-accounts .btn { width: 100%; min-height: 40px; border-radius: 9px; }
+@media (max-width: 480px) {
+    .login-screen { padding: 14px; }
+    .login-card { padding: 24px 20px; border-radius: 14px; }
+}
+
+.demo-account-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 360px) { .demo-account-actions { grid-template-columns: 1fr; } }

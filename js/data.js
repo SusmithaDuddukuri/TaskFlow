@@ -96,7 +96,12 @@ const INITIAL_TASKS = [
 ];
 
 const INITIAL_TEAM = [
-    { id: 'user-001', name: 'John Doe', role: 'Product Manager', email: 'john.doe@company.com', avatar: 'JD', tasksCompleted: 24, tasksActive: 5, access: 'admin', password: 'admin123' }
+    { id: 'user-001', name: 'John Doe', role: 'Product Manager', email: 'john.doe@company.com', avatar: 'JD', tasksCompleted: 24, tasksActive: 5, access: 'admin', password: 'admin123' },
+    { id: 'user-002', name: 'Sarah Chen', role: 'Frontend Developer', email: 'sarah.chen@company.com', avatar: 'SC', tasksCompleted: 18, tasksActive: 4, access: 'user', password: 'user123' },
+    { id: 'user-003', name: 'Priya Sharma', role: 'UI/UX Designer', email: 'priya.sharma@company.com', avatar: 'PS', tasksCompleted: 15, tasksActive: 3, access: 'user', password: 'user123' },
+    { id: 'user-004', name: 'Alex Rivera', role: 'Backend Developer', email: 'alex.rivera@company.com', avatar: 'AR', tasksCompleted: 12, tasksActive: 4, access: 'user', password: 'user123' },
+    { id: 'user-005', name: 'Michael Lee', role: 'Product Designer', email: 'michael.lee@company.com', avatar: 'ML', tasksCompleted: 10, tasksActive: 2, access: 'user', password: 'user123' },
+    { id: 'user-006', name: 'Emily Wilson', role: 'Security Engineer', email: 'emily.wilson@company.com', avatar: 'EW', tasksCompleted: 9, tasksActive: 3, access: 'user', password: 'user123' }
 ];
 
 const INITIAL_NOTIFICATIONS = [

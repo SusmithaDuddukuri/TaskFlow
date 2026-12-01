@@ -14,7 +14,8 @@ const Storage = {
     },
 
     /**
-     * Initialize storage with default data if empty
+     * Initialize storage and repair the built-in demo accounts.
+     * Existing projects, tasks, settings, notifications and user accounts are preserved.
      */
     init() {
         if (!localStorage.getItem(this.KEYS.projects)) {
@@ -23,21 +24,48 @@ const Storage = {
         if (!localStorage.getItem(this.KEYS.tasks)) {
             localStorage.setItem(this.KEYS.tasks, JSON.stringify(INITIAL_TASKS));
         }
-        if (!localStorage.getItem(this.KEYS.team)) {
-            localStorage.setItem(this.KEYS.team, JSON.stringify(INITIAL_TEAM));
-        } else {
-            // Remove bundled sample accounts while preserving the admin and registered users.
-            const bundledDemoIds = new Set(['user-002', 'user-003', 'user-004', 'user-005', 'user-006']);
-            try {
-                const savedTeam = JSON.parse(localStorage.getItem(this.KEYS.team)) || [];
-                const cleanedTeam = savedTeam.filter(user => !bundledDemoIds.has(user.id));
-                localStorage.setItem(this.KEYS.team, JSON.stringify(cleanedTeam.length ? cleanedTeam : INITIAL_TEAM));
-                const session = this.getSession();
-                if (session && bundledDemoIds.has(session.id)) this.clearSession();
-            } catch {
-                localStorage.setItem(this.KEYS.team, JSON.stringify(INITIAL_TEAM));
-            }
+
+        // Normalize team data and make the documented demo credentials deterministic.
+        let team;
+        try {
+            const savedTeam = JSON.parse(localStorage.getItem(this.KEYS.team) || '[]');
+            team = Array.isArray(savedTeam) ? savedTeam.filter(u => u && typeof u === 'object') : [];
+        } catch (error) {
+            console.warn('TaskFlow team data was unreadable; restoring demo accounts.', error);
+            team = [];
         }
+
+        // Add any missing demo users without overwriting their existing profile/task data.
+        INITIAL_TEAM.forEach(defaultUser => {
+            const email = String(defaultUser.email || '').trim().toLowerCase();
+            const existing = team.find(user => String(user.email || '').trim().toLowerCase() === email);
+            if (!existing) {
+                team.push({ ...defaultUser });
+            } else {
+                // Keep saved user details, but repair the built-in admin demo login.
+                if (email === 'john.doe@company.com') {
+                    existing.email = 'john.doe@company.com';
+                    existing.password = 'admin123';
+                    existing.access = 'admin';
+                    existing.id = existing.id || defaultUser.id;
+                    existing.name = existing.name || defaultUser.name;
+                    existing.avatar = existing.avatar || defaultUser.avatar;
+                }
+            }
+        });
+
+        // Remove duplicate email records so login always resolves to one account.
+        const seenEmails = new Set();
+        team = team.filter(user => {
+            const email = String(user.email || '').trim().toLowerCase();
+            if (!email) return true;
+            if (seenEmails.has(email)) return false;
+            seenEmails.add(email);
+            user.email = email;
+            return true;
+        });
+        localStorage.setItem(this.KEYS.team, JSON.stringify(team));
+
         if (!localStorage.getItem(this.KEYS.notifications)) {
             localStorage.setItem(this.KEYS.notifications, JSON.stringify(INITIAL_NOTIFICATIONS));
         }
@@ -94,16 +122,24 @@ const Storage = {
     },
 
     login(email, password) {
+        const normalizedEmail = String(email || '').trim().toLowerCase();
+        const suppliedPassword = String(password ?? '');
+        if (!normalizedEmail || !suppliedPassword) {
+            return { success: false, error: 'Enter your email address and password.' };
+        }
+
         const team = this.getTeam();
         const user = team.find(u =>
-            u.email.toLowerCase() === email.toLowerCase().trim() &&
-            u.password === password
+            String(u.email || '').trim().toLowerCase() === normalizedEmail &&
+            String(u.password ?? '') === suppliedPassword
         );
-        if (user) {
-            this.setSession(user);
-            return { success: true, user: this.getSession() };
+
+        if (!user) {
+            return { success: false, error: 'Invalid email or password. Check the account details or use the demo account button.' };
         }
-        return { success: false, error: 'Invalid email or password' };
+
+        this.setSession(user);
+        return { success: true, user: this.getSession() };
     },
 
     logout() {
@@ -119,7 +155,11 @@ const Storage = {
      */
     register({ name, email, password }) {
         const team = this.getTeam();
-        const exists = team.some(u => u.email.toLowerCase() === email.toLowerCase().trim());
+        const normalizedEmail = String(email || '').trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            return { success: false, error: 'Please enter a valid email address' };
+        }
+        const exists = team.some(u => String(u.email || '').trim().toLowerCase() === normalizedEmail);
         if (exists) {
             return { success: false, error: 'An account with this email already exists' };
         }
@@ -134,7 +174,7 @@ const Storage = {
             id: Utils.generateId('user'),
             name: name.trim(),
             role: 'Team Member',
-            email: email.toLowerCase().trim(),
+            email: normalizedEmail,
             avatar: initials || 'U',
             tasksCompleted: 0,
             tasksActive: 0,
@@ -244,7 +284,8 @@ const Storage = {
     // ---------- Team ----------
     getTeam() {
         try {
-            return JSON.parse(localStorage.getItem(this.KEYS.team)) || [];
+            const team = JSON.parse(localStorage.getItem(this.KEYS.team) || '[]');
+            return Array.isArray(team) ? team : [...INITIAL_TEAM];
         } catch {
             return [...INITIAL_TEAM];
         }
